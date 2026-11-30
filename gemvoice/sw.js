@@ -1,6 +1,6 @@
 // GemVoice service worker: keeps the app working offline. The audio itself lives in IndexedDB, not here.
-const CACHE = 'gemvoice-beta-1';
-const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png'];
+const CACHE = 'gemvoice-beta-2';
+const SHELL = ['./', 'index.html', 'manifest.json', 'icon-192.png', 'icon-512.png', 'canary-cage-440.webp', 'canary-singing-first.jpg'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(SHELL.map(u => new Request(u, {cache: 'reload'})))));
   self.skipWaiting();
@@ -11,7 +11,7 @@ self.addEventListener('activate', e => {
 });
 self.addEventListener('fetch', e => {
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin || e.request.method !== 'GET') return;
+  if (url.origin !== location.origin || e.request.method !== 'GET' || url.pathname.endsWith('.mp4')) return;   // the opening video streams straight from the site
   e.respondWith(fetch(e.request.url, {cache: 'no-cache'}).then(r => {
     if (r.ok){ const copy = r.clone(); caches.open(CACHE).then(c => c.put(e.request, copy)); }
     return r;
