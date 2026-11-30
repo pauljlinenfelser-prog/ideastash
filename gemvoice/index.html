@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14121f">
+<title>GemVoice</title>
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+:root{
+  --bg:#14121f; --panel:#1e1b2e; --panel2:#272340; --text:#f3f1fb; --muted:#a39fbd;
+  --canary:#ffd23f; --gold:#ffc24a; --ok:#3ed6a0; --line:#3a3558; --warn:#ff8a65;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer}
+#app{max-width:560px;margin:0 auto;padding:calc(var(--safe-t) + 8px) 16px calc(var(--safe-b) + 40px)}
+.top{display:flex;align-items:center;gap:10px;padding:6px 0 10px}
+.top img{width:46px;height:46px;border-radius:12px}
+.top h1{font-size:21px;margin:0;flex:1}.top h1 small{display:block;font-size:11px;font-weight:600;color:var(--canary);letter-spacing:.08em;text-transform:uppercase}
+.pill{background:var(--panel2);border-radius:999px;padding:7px 13px;font-size:13px;color:var(--text);text-decoration:none;white-space:nowrap}
+
+/* the player */
+.player{background:radial-gradient(ellipse at 50% 30%,#3a2f12 0,#221d33 55%,var(--panel) 100%);border-radius:22px;padding:14px 16px 18px;text-align:center;position:relative;overflow:hidden}
+.daynav{display:flex;align-items:center;gap:8px}
+.daynav button{width:42px;height:42px;border-radius:50%;background:var(--panel2);font-size:18px;flex:none}
+.daynav .d{flex:1;line-height:1.25}
+.daynav .d b{display:block;font-size:19px}.daynav .d small{color:var(--muted);font-size:13px}
+.daynav .d .today{color:var(--canary);font-weight:700}
+.cage{position:relative;width:170px;height:170px;margin:8px auto 2px}
+.cage svg{width:100%;height:100%;display:block}
+.notes{position:absolute;inset:0;pointer-events:none}
+.notes i{position:absolute;font-style:normal;color:var(--gold);font-size:20px;opacity:0;text-shadow:0 0 8px #ffb84d88}
+.singing .notes i{animation:note 2.6s linear infinite}
+.notes i:nth-child(1){left:62%;top:38%;animation-delay:0s}
+.notes i:nth-child(2){left:70%;top:34%;animation-delay:.9s;font-size:16px}
+.notes i:nth-child(3){left:66%;top:40%;animation-delay:1.7s;font-size:22px}
+@keyframes note{0%{opacity:0;transform:translate(0,0) rotate(-10deg)}15%{opacity:1}100%{opacity:0;transform:translate(34px,-70px) rotate(15deg)}}
+.ctrls{display:flex;align-items:center;justify-content:center;gap:18px;margin-top:4px}
+.ctrls .sm{width:48px;height:48px;border-radius:50%;background:var(--panel2);font-size:13px;font-weight:700;color:var(--muted)}
+.play{width:78px;height:78px;border-radius:50%;background:var(--canary);color:#2a2000;font-size:32px;box-shadow:0 4px 22px #ffd23f55;display:flex;align-items:center;justify-content:center}
+.play:disabled{background:var(--panel2);color:var(--muted);box-shadow:none}
+.prog{display:flex;align-items:center;gap:8px;margin-top:14px;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
+.prog input{flex:1;accent-color:var(--canary)}
+.none{color:var(--muted);font-size:14px;line-height:1.5;margin:8px 6px 2px}
+.speed{margin-top:10px;display:flex;gap:6px;justify-content:center}
+.speed button{background:var(--panel2);border-radius:999px;padding:5px 11px;font-size:12px;color:var(--muted)}
+.speed button.on{background:var(--canary);color:#2a2000;font-weight:700}
+.yt{display:block;width:100%;margin-top:12px;background:var(--panel2);border-radius:14px;padding:12px;font-weight:700;font-size:15px}
+.yt.on{outline:2px solid var(--canary)}
+
+.sec{color:var(--muted);letter-spacing:.08em;font-size:12px;margin:22px 2px 10px;text-transform:uppercase}
+.add{display:block;width:100%;background:var(--canary);color:#2a2000;font-weight:800;border-radius:16px;padding:15px;font-size:16px;text-align:center;cursor:pointer}
+.status{background:var(--panel);border-radius:14px;padding:12px 14px;font-size:13px;color:var(--muted);margin-top:10px;line-height:1.45}
+.status b{color:var(--text)}
+.bar{height:6px;background:#2e2a44;border-radius:9px;margin-top:8px;overflow:hidden}.bar i{display:block;height:100%;background:var(--canary);width:0;transition:width .2s}
+.mon{display:flex;align-items:center;gap:10px;background:var(--panel);border-radius:14px;padding:11px 12px;margin-bottom:8px}
+.mon .t{flex:1;min-width:0}
+.mon b{display:block;font-size:15px}.mon small{color:var(--muted);font-size:12px;line-height:1.4;display:block}
+.mon .ok{color:var(--ok)}.mon .part{color:var(--warn)}
+.mon button{width:38px;height:38px;border-radius:50%;background:var(--panel2);font-size:16px;flex:none}
+.help{background:var(--panel);border-radius:14px;padding:4px 14px;font-size:14px;line-height:1.5;color:var(--muted)}
+.help summary{color:var(--text);font-weight:700;padding:10px 0;cursor:pointer}
+.help code{background:var(--panel2);border-radius:6px;padding:1px 5px;color:var(--text);font-size:13px}
+.foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.5}
+
+/* opening screen: the canary singing in the mine */
+#gvSplash{position:fixed;inset:0;z-index:50;overflow:hidden;background:radial-gradient(ellipse at 50% 38%,#4a3a14 0,#2a2138 40%,#14121f 72%,#0b0a12 100%);
+  display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;transition:opacity .5s}
+#gvSplash.out{opacity:0;pointer-events:none}
+#gvSplash .brand{font-weight:800;font-size:22px;letter-spacing:.04em;color:var(--canary);opacity:0;animation:fade .8s .1s forwards}
+#gvSplash .cage{width:min(70vw,260px);height:min(70vw,260px);opacity:0;animation:fade 1s .3s forwards}
+#gvSplash .tag{font-size:18px;color:#f3e9d8;line-height:1.35;opacity:0;animation:fade .9s 1.2s forwards}
+#gvSplash .tag b{display:block;font-size:26px;color:var(--canary);text-shadow:0 0 18px #ffd23f88}
+#gvSplash .vs{max-width:340px;font-size:14px;color:#d9d3ea;line-height:1.5;margin-top:16px;opacity:0;animation:fade .9s 2s forwards}
+#gvSplash .vs i{display:block;font-style:normal;color:var(--muted);margin-top:4px}
+#gvSplash .skip{position:absolute;bottom:calc(var(--safe-b) + 22px);color:var(--muted);font-size:13px}
+@keyframes fade{to{opacity:1}}
+</style>
+</head><body>
+
+<!-- the canary in its cage (stand-in drawing until Mike's art arrives); used on the opening screen and the player -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="55%" r="50%"><stop offset="0" stop-color="#ffcf5a" stop-opacity=".45"/><stop offset="1" stop-color="#ffcf5a" stop-opacity="0"/></radialGradient>
+    <linearGradient id="brass" gradientUnits="userSpaceOnUse" x1="40" y1="0" x2="160" y2="0"><stop offset="0" stop-color="#8a6a2a"/><stop offset=".5" stop-color="#e0b860"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient>
+    <g id="canaryCage">
+      <circle cx="100" cy="112" r="88" fill="url(#glow)"/>
+      <line x1="100" y1="0" x2="100" y2="16" stroke="#6b5a3a" stroke-width="3"/>
+      <circle cx="100" cy="20" r="6" fill="none" stroke="url(#brass)" stroke-width="3"/>
+      <!-- dome and bars -->
+      <path d="M44 70 Q44 26 100 26 Q156 26 156 70" fill="none" stroke="url(#brass)" stroke-width="4"/>
+      <g stroke="url(#brass)" stroke-width="2.5" fill="none">
+        <path d="M58 70 Q60 36 100 28"/><path d="M142 70 Q140 36 100 28"/><path d="M74 70 Q78 32 100 27"/><path d="M126 70 Q122 32 100 27"/>
+        <line x1="44" y1="70" x2="44" y2="160"/><line x1="58" y1="70" x2="58" y2="160"/><line x1="72" y1="70" x2="72" y2="160"/>
+        <line x1="86" y1="70" x2="86" y2="160"/><line x1="100" y1="27" x2="100" y2="160"/><line x1="114" y1="70" x2="114" y2="160"/>
+        <line x1="128" y1="70" x2="128" y2="160"/><line x1="142" y1="70" x2="142" y2="160"/><line x1="156" y1="70" x2="156" y2="160"/>
+      </g>
+      <rect x="40" y="66" width="120" height="6" rx="3" fill="url(#brass)"/>
+      <!-- perch -->
+      <line x1="50" y1="124" x2="150" y2="124" stroke="#7a5230" stroke-width="5" stroke-linecap="round"/>
+      <!-- canary -->
+      <path d="M64 108 L46 120 L52 108 L44 104 Z" fill="#e8b81e"/>
+      <ellipse cx="88" cy="104" rx="26" ry="18" fill="#ffd23f"/>
+      <circle cx="108" cy="82" r="14" fill="#ffd23f"/>
+      <path d="M74 98 Q88 90 100 104 Q86 112 74 98 Z" fill="#f2bf22"/>
+      <circle cx="112" cy="79" r="2.6" fill="#1a1408"/><circle cx="112.8" cy="78.2" r=".9" fill="#fff"/>
+      <path d="M120 79 L130 76 L121 83 Z" fill="#f28a1d"/>
+      <path d="M120 83 L129 86 L120 86 Z" fill="#d86f10"/>
+      <line x1="86" y1="121" x2="84" y2="125" stroke="#c98a3a" stroke-width="2.5"/><line x1="94" y1="121" x2="94" y2="125" stroke="#c98a3a" stroke-width="2.5"/>
+      <!-- base -->
+      <rect x="38" y="158" width="124" height="10" rx="4" fill="url(#brass)"/>
+      <rect x="46" y="168" width="108" height="8" rx="3" fill="#6b4f22"/>
+    </g>
+  </defs>
+</svg>
+
+<div id="gvSplash" onclick="closeSplash()">
+  <div class="brand">GemVoice</div>
+  <div class="cage singing"><svg viewBox="0 0 200 180"><use href="#canaryCage"/></svg>
+    <div class="notes"><i>♪</i><i>♫</i><i>♪</i></div></div>
+  <div class="tag">Listen to the<b>Daily Text</b></div>
+  <div class="vs">“I will sing to Jehovah throughout my life; I will sing praises to my God as long as I live.”<i>Psalm 104:33</i></div>
+  <div class="skip">Tap to continue</div>
+</div>
+
+<div id="app">
+  <div class="top">
+    <img src="icon-192.png" alt="">
+    <h1><small id="betaTag">Beta</small>GemVoice</h1>
+    <a class="pill" href="../beta/">💎 GemStash</a>
+  </div>
+
+  <div class="player" id="player">
+    <div class="daynav">
+      <button onclick="moveDay(-1)" aria-label="Day before">◀</button>
+      <div class="d" id="dayLabel"></div>
+      <button onclick="moveDay(1)" aria-label="Day after">▶</button>
+    </div>
+    <div class="cage" id="cage"><svg viewBox="0 0 200 180"><use href="#canaryCage"/></svg>
+      <div class="notes"><i>♪</i><i>♫</i><i>♪</i></div></div>
+    <div id="playArea"></div>
+  </div>
+  <button class="yt" id="ytBtn" hidden onclick="playYeartext()">🎧 Yeartext</button>
+
+  <div class="sec">Your audio</div>
+  <label class="add">➕ Add your audio
+    <input type="file" id="pick" multiple hidden onchange="addFiles(this.files); this.value=''"></label>
+  <div class="status" id="status" hidden></div>
+  <div id="months" style="margin-top:12px"></div>
+
+  <div class="sec">How to name the files</div>
+  <details class="help">
+    <summary>File names and ZIPs</summary>
+    <p>One MP3 for each day, named by its date: <code>2027-01-01.mp3</code>, <code>2027-01-02.mp3</code> … The yeartext is <code>2027-yeartext.mp3</code>.</p>
+    <p>Pick a ZIP of the whole year, a ZIP for each month, or the MP3s themselves. GemVoice goes by the date in each name, so any mix works, and adding a day again replaces it.</p>
+    <p>A day plays only on its own date. Add next year’s audio any time; it waits for January 1.</p>
+  </details>
+
+  <div class="foot">Your audio stays on this phone. Nothing is uploaded or shared.<br>GemVoice beta <span id="bn"></span></div>
+</div>
+
+<script>
+const BETA_NO = 1;
+document.getElementById('bn').textContent = BETA_NO;
+document.getElementById('betaTag').textContent = 'Beta ' + BETA_NO;
+const isApple = () => /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+if (!isApple()) document.getElementById('pick').accept = '.zip,.mp3,audio/mpeg,application/zip,application/x-zip-compressed';
+
+// ---------- storage: IndexedDB 'gemvoice', store 'audio', key 'YYYY-MM-DD' or 'YYYY-yeartext', value = the MP3 Blob.
+// GemStash (same site) can open this same database later to play today's reading.
+const DB_NAME = 'gemvoice', STORE = 'audio';
+let dbp = null;
+function idb(){
+  return dbp || (dbp = new Promise((res, rej) => {
+    const r = indexedDB.open(DB_NAME, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  }));
+}
+async function tx(mode, fn){
+  const db = await idb();
+  return new Promise((res, rej) => {
+    const t = db.transaction(STORE, mode), s = t.objectStore(STORE);
+    const out = fn(s);
+    t.oncomplete = () => res(out && 'result' in out ? out.result : out);
+    t.onerror = () => rej(t.error); t.onabort = () => rej(t.error || new Error('Storage stopped (phone full?)'));
+  });
+}
+const putAudio = (key, blob) => tx('readwrite', s => s.put(blob, key));
+const getAudio = key => tx('readonly', s => s.get(key));
+const allKeys = () => tx('readonly', s => s.getAllKeys());
+const delKeys = keys => tx('readwrite', s => keys.forEach(k => s.delete(k)));
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(()=>{});
+
+// ---------- dates
+const pad = n => String(n).padStart(2, '0');
+const keyOf = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
+const MONTHS = ['January','February','March','April','May','June','July','August','September','October','November','December'];
+const daysIn = (y, m) => new Date(y, m, 0).getDate();   // m = 1..12
+function keyFromName(name){
+  const base = name.split('/').pop();
+  if (/^\._/.test(base) || !/\.mp3$/i.test(base)) return null;
+  let m = base.match(/(20\d\d)[-_ ]?year[-_ ]?text/i);
+  if (m) return m[1] + '-yeartext';
+  m = base.match(/(20\d\d)-(\d\d)-(\d\d)/);
+  if (!m) return null;
+  const y = +m[1], mo = +m[2], d = +m[3];
+  if (mo < 1 || mo > 12 || d < 1 || d > daysIn(y, mo)) return null;
+  return m[0];
+}
+
+// ---------- ZIP reading, one file at a time (File.slice), so a 500 MB year never sits in memory at once.
+async function bytes(file, start, len){ return new Uint8Array(await file.slice(start, start + len).arrayBuffer()); }
+const u16 = (b, o) => b[o] | (b[o+1] << 8);
+const u32 = (b, o) => (b[o] | (b[o+1] << 8) | (b[o+2] << 16) | (b[o+3] << 24)) >>> 0;
+async function zipEntries(file){
+  const tailLen = Math.min(file.size, 65557);
+  const tail = await bytes(file, file.size - tailLen, tailLen);
+  let e = -1;
+  for (let i = tail.length - 22; i >= 0; i--) if (u32(tail, i) === 0x06054b50){ e = i; break; }
+  if (e < 0) throw new Error('This doesn’t look like a ZIP file.');
+  let count = u16(tail, e + 10), cdSize = u32(tail, e + 12), cdOff = u32(tail, e + 16);
+  if (cdOff === 0xFFFFFFFF || count === 0xFFFF){                       // ZIP64 (very big ZIPs)
+    const l = e - 20;
+    if (l < 0 || u32(tail, l) !== 0x07064b50) throw new Error('This ZIP is in a format GemVoice can’t read.');
+    const z64 = Number(new DataView(tail.buffer, tail.byteOffset + l + 8, 8).getBigUint64(0, true));
+    const r = await bytes(file, z64, 56);
+    count = Number(new DataView(r.buffer, 32, 8).getBigUint64(0, true));
+    cdSize = Number(new DataView(r.buffer, 40, 8).getBigUint64(0, true));
+    cdOff = Number(new DataView(r.buffer, 48, 8).getBigUint64(0, true));
+  }
+  const cd = await bytes(file, cdOff, cdSize), out = [], dec = new TextDecoder();
+  for (let p = 0, n = 0; n < count && p + 46 <= cd.length; n++){
+    if (u32(cd, p) !== 0x02014b50) break;
+    const method = u16(cd, p + 10), nl = u16(cd, p + 28), xl = u16(cd, p + 30), cl = u16(cd, p + 32);
+    let comp = u32(cd, p + 20), size = u32(cd, p + 24), off = u32(cd, p + 42);
+    const name = dec.decode(cd.subarray(p + 46, p + 46 + nl));
+    if (comp === 0xFFFFFFFF || size === 0xFFFFFFFF || off === 0xFFFFFFFF){   // ZIP64 extra field
+      const x = cd.subarray(p + 46 + nl, p + 46 + nl + xl), dv = new DataView(x.buffer, x.byteOffset, x.length);
+      for (let q = 0; q + 4 <= x.length; q += 4 + u16(x, q + 2)){
+        if (u16(x, q) !== 1) continue;
+        let r = q + 4;
+        if (size === 0xFFFFFFFF){ size = Number(dv.getBigUint64(r, true)); r += 8; }
+        if (comp === 0xFFFFFFFF){ comp = Number(dv.getBigUint64(r, true)); r += 8; }
+        if (off === 0xFFFFFFFF){ off = Number(dv.getBigUint64(r, true)); }
+      }
+    }
+    out.push({name, method, comp, size, off});
+    p += 46 + nl + xl + cl;
+  }
+  return out;
+}
+async function zipBlob(file, en){
+  const h = await bytes(file, en.off, 30);
+  if (u32(h, 0) !== 0x04034b50) throw new Error('Damaged ZIP (' + en.name + ')');
+  const start = en.off + 30 + u16(h, 26) + u16(h, 28);
+  const raw = file.slice(start, start + en.comp);
+  if (en.method === 0) return new Blob([raw], {type: 'audio/mpeg'});
+  if (en.method === 8 && 'DecompressionStream' in window){
+    const b = await new Response(raw.stream().pipeThrough(new DecompressionStream('deflate-raw'))).blob();
+    return new Blob([b], {type: 'audio/mpeg'});
+  }
+  throw new Error('This ZIP uses packing GemVoice can’t open. Make it with Windows “Compressed (zipped) folder”.');
+}
+
+// ---------- adding files
+const stEl = document.getElementById('status');
+function status(html, frac){
+  stEl.hidden = false;
+  stEl.innerHTML = html + (frac != null ? `<div class="bar"><i style="width:${Math.round(frac*100)}%"></i></div>` : '');
+}
+let busy = false;
+async function addFiles(list){
+  if (busy || !list || !list.length) return;
+  busy = true;
+  const files = [...list];
+  let added = 0, skipped = [], jobs = [];
+  try {
+    status('Looking at your files…', 0);
+    for (const f of files){
+      if (/\.zip$/i.test(f.name) || /zip/.test(f.type)){
+        const ens = await zipEntries(f);
+        for (const en of ens){
+          if (en.name.endsWith('/')) continue;
+          const k = keyFromName(en.name);
+          if (k) jobs.push({k, zip: f, en}); else if (!/(^|\/)(__MACOSX|\._)/.test(en.name)) skipped.push(en.name.split('/').pop());
+        }
+      } else {
+        const k = keyFromName(f.name);
+        if (k) jobs.push({k, file: f}); else skipped.push(f.name);
+      }
+    }
+    if (!jobs.length){
+      status(`<b>No dated MP3s found.</b> Name each day like <code>2027-01-01.mp3</code>.` + (skipped.length ? `<br>Not used: ${esc(skipped.slice(0, 5).join(', '))}${skipped.length > 5 ? '…' : ''}` : ''));
+      return;
+    }
+    for (let i = 0; i < jobs.length; i++){
+      const j = jobs[i];
+      status(`Adding <b>${esc(niceKey(j.k))}</b> (${i + 1} of ${jobs.length})…`, i / jobs.length);
+      const blob = j.file ? new Blob([j.file], {type: 'audio/mpeg'}) : await zipBlob(j.zip, j.en);
+      await putAudio(j.k, blob);
+      added++;
+    }
+    status(`<b>✓ Added ${added} ${added === 1 ? 'file' : 'files'}.</b>` + (skipped.length ? `<br>Not used (no date in the name): ${esc(skipped.slice(0, 5).join(', '))}${skipped.length > 5 ? ` and ${skipped.length - 5} more` : ''}` : ''), 1);
+  } catch (e){
+    status(`<b>Stopped after ${added} ${added === 1 ? 'file' : 'files'}.</b> ${esc(e.message || String(e))}`);
+  } finally {
+    busy = false;
+    await refresh();
+  }
+}
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function niceKey(k){
+  if (/yeartext/.test(k)) return k.slice(0, 4) + ' yeartext';
+  const [y, m, d] = k.split('-').map(Number);
+  return `${MONTHS[m-1]} ${d}, ${y}`;
+}
+
+// ---------- the month list
+let have = new Set();
+async function refresh(){
+  have = new Set(await allKeys());
+  const groups = {};
+  for (const k of have){ if (/yeartext/.test(k)) continue; const ym = k.slice(0, 7); (groups[ym] = groups[ym] || []).push(k); }
+  const yts = [...have].filter(k => /yeartext/.test(k)).sort();
+  const el = document.getElementById('months');
+  const yms = Object.keys(groups).sort();
+  if (!yms.length && !yts.length){ el.innerHTML = `<div class="status">No audio yet. Tap <b>Add your audio</b> and pick your ZIP or MP3s.</div>`; }
+  else el.innerHTML = yts.map(k => `<div class="mon"><div class="t"><b>🎧 ${k.slice(0,4)} yeartext</b><small class="ok">✓ Added</small></div>
+      <button onclick="removeKeys(['${k}'], '${k.slice(0,4)} yeartext')" aria-label="Remove">🗑️</button></div>`).join('') +
+    yms.map(ym => {
+      const [y, m] = ym.split('-').map(Number), n = daysIn(y, m), got = groups[ym].length;
+      const missing = [];
+      for (let d = 1; d <= n; d++) if (!have.has(`${ym}-${pad(d)}`)) missing.push(d);
+      const line = missing.length ? `<small class="part">${got} of ${n} days · missing ${missing.length > 8 ? missing.slice(0, 8).join(', ') + '…' : missing.join(', ')}</small>`
+                                  : `<small class="ok">✓ ${n} of ${n} days</small>`;
+      return `<div class="mon"><div class="t"><b>${MONTHS[m-1]} ${y}</b>${line}</div>
+        <button onclick="removeMonth('${ym}')" aria-label="Remove">🗑️</button></div>`;
+    }).join('');
+  showDay();
+}
+async function removeMonth(ym){
+  const [y, m] = ym.split('-').map(Number);
+  await removeKeys([...have].filter(k => k.startsWith(ym + '-')), `${MONTHS[m-1]} ${y}`);
+}
+async function removeKeys(keys, label){
+  if (!confirm(`Remove the audio for ${label} from this phone?`)) return;
+  if (keys.includes(curKey)) stopAudio();
+  await delKeys(keys);
+  await refresh();
+}
+
+// ---------- the player
+const audio = new Audio();
+let day = new Date(), curKey = null, curUrl = null;
+audio.preload = 'auto';
+let speed = +(localStorage.getItem('gemvoice:speed') || 1);
+function moveDay(n){ day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + n); stopAudio(); showDay(); }
+function isToday(d){ return keyOf(d) === keyOf(new Date()); }
+function showDay(){
+  const k = keyOf(day);
+  document.getElementById('dayLabel').innerHTML =
+    `<b>${day.toLocaleDateString('en-US', {weekday:'long', month:'long', day:'numeric'})}</b><small>${day.getFullYear()}` +
+    (isToday(day) ? ' · <span class="today">Today</span>' : ` · <a href="#" onclick="goToday();return false" style="color:var(--canary)">Back to today</a>`) + '</small>';
+  const pa = document.getElementById('playArea');
+  if (have.has(k)){
+    pa.innerHTML = `<div class="ctrls">
+        <button class="sm" onclick="skip(-10)" aria-label="Back 10 seconds">−10</button>
+        <button class="play" id="playBtn" onclick="toggle('${k}')" aria-label="Play">▶</button>
+        <button class="sm" onclick="skip(30)" aria-label="Forward 30 seconds">+30</button></div>
+      <div class="prog"><span id="tNow">0:00</span><input type="range" id="seek" min="0" max="1000" value="0" oninput="seekTo(this.value)"><span id="tEnd">–:––</span></div>
+      <div class="speed">${[1, 1.15, 1.3].map(s => `<button class="${s === speed ? 'on' : ''}" onclick="setSpeed(${s})">${s}×</button>`).join('')}</div>`;
+    syncUi();
+  } else {
+    pa.innerHTML = `<div class="ctrls"><button class="play" disabled>▶</button></div>
+      <div class="none">No reading for this day yet.<br>Add a file named <b>${k}.mp3</b>.</div>`;
+  }
+  const yk = day.getFullYear() + '-yeartext', yb = document.getElementById('ytBtn');
+  yb.hidden = !have.has(yk);
+  yb.textContent = `🎧 ${day.getFullYear()} yeartext`;
+  yb.classList.toggle('on', curKey === yk);
+}
+function goToday(){ day = new Date(); stopAudio(); showDay(); }
+async function load(k){
+  if (curKey === k) return true;
+  stopAudio();
+  const blob = await getAudio(k);
+  if (!blob) return false;
+  curUrl = URL.createObjectURL(blob); curKey = k;
+  audio.src = curUrl; audio.playbackRate = speed;
+  if ('mediaSession' in navigator){
+    navigator.mediaSession.metadata = new MediaMetadata({title: /yeartext/.test(k) ? k.slice(0, 4) + ' Yeartext' : 'Daily Text · ' + niceKey(k), artist: 'GemVoice',
+      artwork: [{src: 'icon-512.png', sizes: '512x512', type: 'image/png'}]});
+    navigator.mediaSession.setActionHandler('seekbackward', () => skip(-10));
+    navigator.mediaSession.setActionHandler('seekforward', () => skip(30));
+  }
+  return true;
+}
+async function toggle(k){
+  if (curKey === k && !audio.paused){ audio.pause(); return; }
+  if (!(await load(k))) return;
+  audio.play().catch(()=>{});
+}
+async function playYeartext(){
+  const k = day.getFullYear() + '-yeartext';
+  if (curKey === k && !audio.paused){ audio.pause(); return; }
+  if (!(await load(k))) return;
+  audio.play().catch(()=>{});
+  showDay();
+}
+function stopAudio(){
+  audio.pause();
+  if (curUrl) URL.revokeObjectURL(curUrl);
+  curUrl = null; curKey = null; audio.removeAttribute('src'); audio.load();
+  syncUi();
+}
+function skip(s){ if (curKey && isFinite(audio.duration)) audio.currentTime = Math.max(0, Math.min(audio.duration, audio.currentTime + s)); }
+function seekTo(v){ if (curKey && isFinite(audio.duration)) audio.currentTime = audio.duration * v / 1000; }
+function setSpeed(s){ speed = s; localStorage.setItem('gemvoice:speed', s); audio.playbackRate = s; showDay(); }
+const fmt = t => isFinite(t) ? `${Math.floor(t / 60)}:${pad(Math.floor(t % 60))}` : '–:––';
+function syncUi(){
+  const playing = curKey && !audio.paused;
+  document.getElementById('player').classList.toggle('singing', !!playing);
+  const pb = document.getElementById('playBtn');
+  const mine = curKey === keyOf(day);
+  if (pb){ pb.textContent = playing && mine ? '❚❚' : '▶'; }
+  const yb = document.getElementById('ytBtn');
+  if (yb) yb.textContent = `🎧 ${day.getFullYear()} yeartext` + (playing && /yeartext/.test(curKey || '') ? ' ❚❚' : '');
+  const sk = document.getElementById('seek');
+  if (sk && curKey && isFinite(audio.duration)){
+    if (document.activeElement !== sk) sk.value = Math.round(audio.currentTime / audio.duration * 1000);
+    document.getElementById('tNow').textContent = fmt(audio.currentTime);
+    document.getElementById('tEnd').textContent = fmt(audio.duration);
+  }
+}
+['play', 'pause', 'ended', 'timeupdate', 'loadedmetadata'].forEach(ev => audio.addEventListener(ev, syncUi));
+
+// ---------- opening screen (every fresh open; tap or 5 s)
+let splashT = setTimeout(closeSplash, 5200);
+function closeSplash(){
+  clearTimeout(splashT);
+  const s = document.getElementById('gvSplash');
+  if (!s || s.classList.contains('out')) return;
+  s.classList.add('out'); setTimeout(() => s.remove(), 600);
+}
+
+refresh();
+// a new day while the app stays open: move to today unless you've chosen another day
+document.addEventListener('visibilitychange', () => { if (!document.hidden && !curKey && keyOf(day) !== keyOf(new Date()) && isToday(new Date(day.getTime() + 864e5))) goToday(); });
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body></html>
