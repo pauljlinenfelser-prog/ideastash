@@ -496,9 +496,10 @@ function load(){
   try { const s = localStorage.getItem(KEY); if (s) return Object.assign(blank(), JSON.parse(s)); } catch(e){}
   return blank();   // (v21) no starter guide cards
 }
-const BETA_NO = 116;
+const BETA_NO = 117;
 // beta 17 (Mike): what each beta added, newest first. app = the app version it moved to ('' = still only in the beta)
 const BETA_NEWS = [
+  [117, 'When you reach the end of a Gem Miner list, GemStash now offers the rest of what Gem Miner found on that topic (its “more finds”): tap ⛏️ Add more gems to keep going. Lists you send from Gem Miner from now on carry them.', ''],
   [116, 'New how-to video: Midweek meeting (Settings → About → How-to videos). It shows Gem Miner gathering the week’s meeting and GemStash playing its references.', ''],
   [115, 'Gem Miner can now gather a focus for the midweek meeting. Its 🎧 references (a Watchtower article, a Pure Worship chapter, the lessons, the Bible Study chapter…) play here in jw.org’s own narration, marked “From the meeting workbook”.', ''],
   [114, 'GemStash opens straight into the miner video, with its sound: no more “Tap to begin” screen first. If the phone holds the sound back (often an iPhone, or when GemStash isn’t installed on the home screen), the video waits with “Tap to open”. Skip is in the bottom corner, and tapping the screen skips too. It plays once each time you open GemStash. Settings → Opening video turns it off.', ''],
@@ -5025,10 +5026,11 @@ function focusFromHash(){
     const b = atob(m[1].replace(/-/g, '+').replace(/_/g, '/'));
     const d = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
     if (d.v !== 1 || !Array.isArray(d.it) || !d.it.length) return null;
-    const items = d.it.map(a => a[0] === 'v' ? {k:'v', id:String(a[1]), t:String(a[2] || ''), d:+a[3] || 0, c:String(a[4] || '')}
+    const parse = list => list.map(a => a[0] === 'v' ? {k:'v', id:String(a[1]), t:String(a[2] || ''), d:+a[3] || 0, c:String(a[4] || '')}
       : {k:'a', id:String(a[1]), t:String(a[2] || ''), c:String(a[3] || '').toLowerCase(), u:String(a[4] || '')})
       .filter(x => x.id && (x.k === 'v' || (LISTEN_SERIES[x.c] && /^https:\/\/([a-z0-9-]+\.)*jw\.org\//.test(x.u))));   // jw.org only
-    return items.length ? {theme:String(d.th || 'Focus').slice(0, 60), verse:String(d.vs || '').slice(0, 200), items} : null;
+    const items = parse(d.it), more = Array.isArray(d.mo) ? parse(d.mo).slice(0, 60) : [];   // beta 117: Gem Miner's "more finds", offered when the list runs out
+    return items.length ? {theme:String(d.th || 'Focus').slice(0, 60), verse:String(d.vs || '').slice(0, 200), items, more} : null;
   } catch(e){ return null; }
 }
 function focusOffer(f){
@@ -5043,7 +5045,7 @@ function focusOffer(f){
   document.getElementById('focusGo').onclick = () => {
     const was = db.focus || {}, keep = k => was[k] !== undefined ? was[k] : undefined;   // beta 91: your last focus settings carry on
     db.focus = {theme:f.theme, verse:f.verse || '', items:focusFresh(f.items), on:true, mode:keep('mode') || 'full', breaks:keep('breaks') !== undefined ? keep('breaks') : (keep('circle') ? 5 : 0),
-      perDay:keep('perDay') || 3, longMax:keep('longMax') || 0, bible:keep('bible') || 'add', started:today(), day:'', todayIds:[], splash:'', lib:f.lib || ''};
+      perDay:keep('perDay') || 3, longMax:keep('longMax') || 0, bible:keep('bible') || 'add', started:today(), day:'', todayIds:[], splash:'', lib:f.lib || '', more:focusFresh(f.more || [])};
     focusLibUse(db.focus.lib);
     save(); closeSheet(); tlog('focus started: ' + f.theme); focusNavMark(); feedRefresh(); focusSplash(true);
   };
@@ -5057,6 +5059,7 @@ function focusLibAdd(f){
   let e = lib.find(x => focusSig(x) === sig);
   if (!e){ e = {id:uid(), theme:f.theme, verse:f.verse || '', items:focusFresh(f.items), added:Date.now(), used:0, runs:0}; lib.unshift(e); }
   else if (f.verse) e.verse = f.verse;
+  if (f.more && f.more.length) e.more = focusFresh(f.more);   // beta 117
   save(); return e.id;
 }
 function focusLibUse(id){ const e = (db.focusLib || []).find(x => x.id === id); if (e){ e.used = Date.now(); e.runs = (e.runs || 0) + 1; save(); } }
@@ -5104,7 +5107,7 @@ function focusNavMark(){ const b = document.querySelector('nav .focusnav'); if (
 function cartFocus(id){
   const e = (db.focusLib || []).find(x => x.id === id); if (!e) return;
   if (focusOn() && db.focus.lib === id) return toast(`“${e.theme}” is already your focus`);
-  focusOffer({theme:e.theme, verse:e.verse, items:e.items, lib:e.id});
+  focusOffer({theme:e.theme, verse:e.verse, items:e.items, more:e.more || [], lib:e.id});
 }
 function cartRemove(id){
   const e = (db.focusLib || []).find(x => x.id === id); if (!e) return;
@@ -5223,17 +5226,28 @@ function focusRepeatAsk(){
     <div class="k">Focus finished</div><div class="th">${esc(f.theme)}</div>
     <div class="st">You've been through all <b>${f.items.length} gems</b>${days > 1 ? ` in <b>${days} days</b>` : ''}.</div>
     <div class="vs" style="margin-top:14px">Would you like more time with it?</div>
-    <button class="go" data-a="again">🔁 Go through it again</button>
+    ${f.more && f.more.length ? `<button class="go" data-a="more">⛏️ Add ${f.more.length} more gems on this topic</button>` : ''}
+    <button class="go ${f.more && f.more.length ? 'alt' : ''}" data-a="again">🔁 Go through it again</button>
     <button class="go alt" data-a="other">Pick another list</button>
     <button class="go alt" data-a="done">Back to my usual mix</button>`;
   document.body.appendChild(el);
   el.addEventListener('click', e => {
     const a = e.target.closest('[data-a]')?.dataset.a; if (!a) return;
     f.askRepeat = false; save(); el.classList.add('out'); setTimeout(() => el.remove(), 400);
-    if (a === 'again') focusRepeat();
+    if (a === 'more') focusMore();
+    else if (a === 'again') focusRepeat();
     else if (a === 'other') go('focus');
     else toast('Your usual mix is back');
   });
+}
+// beta 117 (Mike): at the end of a list, Gem Miner's "more finds" (the related gems that didn't make the list) can carry the focus on
+function focusMore(){
+  const f = db.focus; if (!f || !f.more || !f.more.length) return;
+  const have = new Set(f.items.map(x => x.k + x.id)), add = f.more.filter(x => !have.has(x.k + x.id));
+  f.items = f.items.concat(focusFresh(add)); f.more = [];
+  Object.assign(f, {on:true, finished:'', askRepeat:false, day:'', splash:''});
+  db.feedSpot = null; save(); focusRedraw(); tlog('focus more: ' + f.theme + ' +' + add.length);
+  toast(`${add.length} more gems on “${f.theme}”`); go('feed'); focusNavMark();
 }
 function focusRepeat(){
   const f = db.focus; if (!f) return;

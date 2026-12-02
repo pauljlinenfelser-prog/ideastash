@@ -107,7 +107,7 @@ input:focus{border-color:var(--mine)}
    Gathers one topic from jw.org into a bundle, then hands it to GemStash in a link (#focus=...).
    Terms: only jw.org's own lists of videos (the same open video catalogue GemStash uses) and GemStash's lists of
    narrated articles. It keeps titles, IDs and links only: no article text and no pictures from the website. */
-const BETA_NO = 7;
+const BETA_NO = 8;
 const GEMSTASH = '../beta/';                  // the Focus control is built in the GemStash beta first
 const JW_API = 'https://b.jw-cdn.org/apis/mediator/v1/';
 const LS = 'gemminer:';                       // GemStash lives on the same site, so keep our own names
@@ -437,8 +437,10 @@ function b64url(str){
   return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
 }
 function focusLink(){
-  const list = chosen();
-  const data = {v:1, th:bundle.theme, vs:bundle.verse || '', it:list.map(i => i.k === 'v' ? ['v', i.id, i.t, i.d, i.c] : ['a', i.id, i.t, i.c, i.u])};
+  const list = chosen(), pack = i => i.k === 'v' ? ['v', i.id, i.t, i.d, i.c] : ['a', i.id, i.t, i.c, i.u];
+  // beta 8 (Mike): the "more finds" go along too; GemStash offers them when the list runs out
+  const more = bundle.all.filter(i => !bundle.on.has(i.k + i.id)).slice(0, 40);
+  const data = {v:1, th:bundle.theme, vs:bundle.verse || '', it:list.map(pack), ...(more.length ? {mo:more.map(pack)} : {})};
   return new URL(GEMSTASH, location.href).href + '#focus=' + b64url(JSON.stringify(data));
 }
 function keepBundle(){
@@ -454,7 +456,7 @@ function sendSheet(){
   s.innerHTML = `<div class="box">
     <img src="focus-loupe-320.png" alt="">
     <h2>${esc(bundle.theme)}</h2>
-    <p>${n} gems are ready for a focused meditation in GemStash.<br>
+    <p>${n} gems are ready for a focused meditation in GemStash.${(() => { const m = Math.min(40, bundle.all.length - n); return m > 0 ? ` When you’ve been through them, GemStash offers ${m} more finds.` : ''; })()}<br>
     <small>GemStash Beta opens and asks to start the focus. The list is kept in your Gem Miner cart there, too.</small></p>
     <a class="b main" href="${esc(link)}">Open in GemStash Beta</a>
     <button class="b sec2" id="shareL">📤 Share this list with a friend</button>
