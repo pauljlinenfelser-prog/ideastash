@@ -496,9 +496,10 @@ function load(){
   try { const s = localStorage.getItem(KEY); if (s) return Object.assign(blank(), JSON.parse(s)); } catch(e){}
   return blank();   // (v21) no starter guide cards
 }
-const BETA_NO = 114;
+const BETA_NO = 115;
 // beta 17 (Mike): what each beta added, newest first. app = the app version it moved to ('' = still only in the beta)
 const BETA_NEWS = [
+  [115, 'Gem Miner can now gather a focus for the midweek meeting. Its 🎧 references (a Watchtower article, a Pure Worship chapter, the lessons, the Bible Study chapter…) play here in jw.org’s own narration, marked “From the meeting workbook”.', ''],
   [114, 'GemStash opens straight into the miner video, with its sound: no more “Tap to begin” screen first. If the phone holds the sound back (often an iPhone, or when GemStash isn’t installed on the home screen), the video waits with “Tap to open”. Skip is in the bottom corner, and tapping the screen skips too. It plays once each time you open GemStash. Settings → Opening video turns it off.', ''],
   [113, 'Your treasures are safer: if Hearted and Gems ever come up empty on a device (its saved copy was lost), GemStash fetches them back from your other devices and never passes on a removal. Until the first sync each time you open it, empty Hearted/Gems say Loading…. Also fixed: the same listening spots went back and forth on every sync.', ''],
   [112, 'Three more how-to videos (Settings → About → How-to videos): Bible reading, Auto (hands-free) and Share a Gem Miner list. The Parental controls video now shows the separate circle and messages switches.', ''],
@@ -910,7 +911,8 @@ const LISTEN_SERIES = {
   bve:  {name:'Bible Verses Explained',   topic:'Spiritual', art:'banners/bible-verse.webp'},
   fam:  {name:'Help for the Family',      topic:'Family',    art:'banners/family.webp'},
   arch: {name:'From Our Archives',        topic:'History',   art:'banners/archives.webp'},
-  nwt:  {name:'Listen to the Bible',      topic:'Spiritual', art:'banners/bible-verse.webp'}};   // (v35)
+  nwt:  {name:'Listen to the Bible',      topic:'Spiritual', art:'banners/bible-verse.webp'},   // (v35)
+  mtg:  {name:'From the meeting workbook', topic:'Spiritual', art:'banners/bible-desk.webp'}};   // beta 115: Gem Miner's midweek meeting references (focus only)
 function listenCard(e, kind){
   const S = LISTEN_SERIES[kind];
   return {id:uid(), title:e.t || e.q, body:'', topic:S.topic, url:e.u, doc:e.doc || '', layered:true, clip:false, lkind:kind,
@@ -921,7 +923,7 @@ function listenCard(e, kind){
 function toListenCards(){
   if (db.listenB9) return;
   const byUrl = {};
-  for (const k of Object.keys(LISTEN_SERIES)) if (k !== 'nwt') for (const e of KIND_LIST[k]()) byUrl[e.u] ||= [e, k];
+  for (const k of Object.keys(LISTEN_SERIES)) if (k !== 'nwt' && KIND_LIST[k]) for (const e of KIND_LIST[k]()) byUrl[e.u] ||= [e, k];
   for (const i of db.ideas){
     if (i.layered || i.video || i.image || i.pics || !byUrl[i.url]) continue;
     const [e, k] = byUrl[i.url], n = listenCard(e, k);

@@ -63,6 +63,10 @@ input:focus{border-color:var(--mine)}
 .sheet h2{margin:6px 0 4px;font-size:22px}.sheet p{color:var(--muted);font-size:14px;line-height:1.5;margin:6px 0 14px}
 .sheet .b{display:block;width:100%;border-radius:14px;padding:14px;font-weight:800;margin-top:8px;text-decoration:none;font-size:15px}
 .b.main{background:var(--mine);color:#00262e}.b.sec2{background:var(--panel2);color:var(--text)}
+.mtgs{display:grid;gap:10px}
+.mtg{display:block;width:100%;text-align:left;border-radius:16px;padding:12px 14px;background:linear-gradient(135deg,#1f4f5a,#2b2350);color:var(--text);border:1px solid #4fc3d955}
+.mtg .ml{display:block;font-size:12px;font-weight:700;color:#4fc3d9;letter-spacing:.03em}.mtg b{display:block;font-size:16px;margin:3px 0}.mtg small{color:var(--muted);font-size:12px}
+.mnote{color:var(--muted);font-size:13px;margin:0 2px 10px}.mnote a{color:#4fc3d9}
 .foot{color:var(--muted);font-size:12px;text-align:center;margin-top:26px;line-height:1.5}
 /* Gem Miner beta 2 (Mike): an opening screen every fresh open, like GemStash's: Mike's video of the miner filling his cart */
 #gmSplash{position:fixed;inset:0;z-index:50;overflow:hidden;background:radial-gradient(ellipse at 50% 34%,#3b2a6e 0,#211a3d 42%,#14121f 72%,#0b0a12 100%);
@@ -101,7 +105,7 @@ input:focus{border-color:var(--mine)}
    Gathers one topic from jw.org into a bundle, then hands it to GemStash in a link (#focus=...).
    Terms: only jw.org's own lists of videos (the same open video catalogue GemStash uses) and GemStash's lists of
    narrated articles. It keeps titles, IDs and links only: no article text and no pictures from the website. */
-const BETA_NO = 5;
+const BETA_NO = 6;
 const GEMSTASH = '../beta/';                  // the Focus control is built in the GemStash beta first
 const JW_API = 'https://b.jw-cdn.org/apis/mediator/v1/';
 const LS = 'gemminer:';                       // GemStash lives on the same site, so keep our own names
@@ -319,6 +323,93 @@ function runSearch(){
   const theme = ref ? q.replace(/\b\w/, c => c.toUpperCase()) : q.charAt(0).toUpperCase() + q.slice(1);
   bundle = makeBundle(theme, ref ? q : '', found); view = 'bundle'; showMore = false; render(); scrollTo(0, 0);
 }
+/* ---------- beta 6 (Mike): the midweek meeting ----------
+   meetings.json (made by make-meetings.py from wol.jw.org's meeting pages) has each week's Bible reading, the Treasures
+   theme and its verses, the songs and the jw.org videos the workbook points to. The bundle: those videos first, then gems
+   on the Treasures verses, then on the week's chapters, the songs, and gems whose titles share the theme's words. */
+let MEETINGS = [];
+fetch('meetings.json?v=' + BETA_NO).then(r => r.json()).then(j => { MEETINGS = j.weeks || []; if (view === 'home') render(); }).catch(() => {});
+const isoDay = d => new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
+function meetingWeek(ahead){                    // 0 = this week (Monday to Sunday), 1 = next week
+  const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + 7 * ahead);
+  return MEETINGS.find(w => w.from === isoDay(d)) || null;
+}
+function readingChapters(reading){             // "Ezekiel 1-2" -> [{b, c}, {b, c}]
+  const m = reading.match(/^(.+?)\s(\d{1,3})(?:\s?[-–]\s?(\d{1,3}))?$/), b = m && BOOK_NO[bookKey(m[1])];
+  if (!b) return [];
+  const out = []; for (let c = +m[2]; c <= +(m[3] || m[2]); c++) out.push({b, c}); return out;
+}
+// A workbook's own videos come out on jw.org with the workbook issue, sometimes after wol has the text. meetings.json keeps
+// those with length 0; each time the week opens, Gem Miner asks jw.org again and adds the ones that are out now.
+async function workbookVideos(wk){
+  const out = [], waiting = [];
+  await Promise.all((wk.vids || []).map(async ([id, t, d], n) => {
+    if (d){ out[n] = [id, t, d]; return; }
+    try {
+      const m = (await (await timed(`${JW_API}media-items/E/${encodeURIComponent(id)}?clientType=www`, 12000)).json()).media?.[0];
+      if (m) out[n] = [id, clean(m.title), Math.round(m.duration || 0)]; else waiting.push(t);
+    } catch { waiting.push(t); }
+  }));
+  return {vids: out.filter(Boolean), waiting};
+}
+async function openMeeting(wk){
+  const btn = document.querySelector(`[data-mtg="${wk.w}"] small`); if (btn) btn.textContent = 'Gathering the meeting’s gems…';
+  const {vids, waiting} = await workbookVideos(wk);
+  const score = new Map(), add = (it, s) => score.set(it, (score.get(it) || 0) + s);
+  const byId = new Map((INDEX || []).map(i => [i.k + i.id, i]));
+  // 1. the videos the workbook itself points to
+  for (const [id, t, d] of vids){
+    let it = byId.get('v' + id);
+    if (!it){ it = {k:'v', id, t, d, c:'BibleBooks', p:''}; byId.set('v' + id, it); }
+    add(it, 20);
+  }
+  // 1b. the publications the week refers to, in jw.org's own narration (a Watchtower article, a Pure Worship chapter,
+  //     the lmd/th lessons, the Bible Study chapter…): kind 'MTG', played in GemStash from jw.org by document number
+  if (kindFilter !== 'v') for (const [id, t, cn, d] of wk.pubs || [])
+    add({k:'a', id, t, d, c:'MTG', cn, u:`https://www.jw.org/finder?wtlocale=E&docid=${id}`, p:''}, 15);
+  // 2. the Treasures talk's verses, 3. the week's Bible chapters
+  for (const r of wk.refs || []){
+    const q = refsIn(r)[0]; if (!q) continue;
+    search({ref:{b:q.b, c:q.c, v:q.v1}, kind:kindFilter}).forEach(it => add(it, SCORE.get(it) >= 5 ? 6 : 0));   // the verse itself only
+  }
+  const chaps = readingChapters(wk.reading);
+  for (const ch of chaps) search({ref:{b:ch.b, c:ch.c, v:0}, kind:kindFilter}).forEach(it => add(it, 3));
+  // 4. the songs ("65. …" in the meeting songs)
+  if (kindFilter !== 'a') for (const n of wk.songs || []){
+    const re = new RegExp('^' + n + '\\.\\s');      // (a song can be listed under the children's songs instead)
+    const it = (INDEX || []).find(i => i.k === 'v' && (i.c === 'VODSJJMeetings' || i.c === 'ChildrenSongs') && re.test(i.t));
+    if (it) add(it, 2);
+  }
+  // 5. the theme's own words: a rare word counts 2, a common one 1, a very common one not at all,
+  //    and a gem needs 2 (one rare word, or two common ones), so "keep" alone doesn't bring every "Keep…" title
+  // (the subjects of the parts: the Treasures theme, Living as Christians, and the teaching lessons)
+  const subjects = (wk.pubs || []).filter(p => /^(STUDY|Lesson) \d/.test(p[1])).map(p => p[1].replace(/^\w+ \d+—/, ''));   // the lessons' subjects (Kindness, Courage…)
+  const plain = [wk.theme, ...(wk.lac || []), ...subjects].join(' ').replace(/\b(Jehovah|God|Christ|Jesus|Bible|will|them|they|their|our|we|us|his|her|him|who|whom|has|have|that|this|these|those|why|time|come|came|take|give|other|others|help|perhaps|right|yourself|yourselves|make|making)(’s|'s)?\b/gi, ' ');
+  const wordScore = new Map();
+  for (const w of queryWords(plain)){
+    const hits = search({words:[w], kind:kindFilter}), wt = hits.length <= 20 ? 2 : hits.length <= 45 ? 1 : 0;
+    if (wt) hits.forEach(it => wordScore.set(it, (wordScore.get(it) || 0) + wt));
+  }
+  wordScore.forEach((s, it) => { if (s >= 2) add(it, s >= 3 ? 2 : 1); });
+  [...score].filter(([, s]) => !s).forEach(([it]) => score.delete(it));
+  const found = [...score.keys()].sort((a, b) => score.get(b) - score.get(a) || (b.p || '').localeCompare(a.p || ''));
+  SCORE.clear(); score.forEach((s, it) => SCORE.set(it, s));
+  // the opening screen names the week's reading, so GemStash's theme Bible chapter is the meeting's reading
+  const verse = 'This week’s Bible reading: ' + (chaps.length > 1 ? chaps.map(c => BOOKS[c.b - 1][0] + ' ' + c.c).join(' · ') : wk.reading);
+  bundle = makeBundle(wk.theme, verse, found);
+  // everything from the meeting itself (its videos and references) is always in, first; then the best related gems
+  const must = found.filter(it => score.get(it) >= 15), others = bundle.all.filter(it => !must.includes(it));
+  bundle.all = must.concat(others);
+  bundle.on = new Set(must.concat(others.filter(it => bundle.on.has(it.k + it.id)).slice(0, Math.max(6, BUNDLE_SIZE - must.length))).map(i => i.k + i.id));
+  bundle.meeting = wk; bundle.waiting = waiting; view = 'bundle'; showMore = false; render(); scrollTo(0, 0);
+}
+function meetingHTML(){
+  const now = meetingWeek(0), next = meetingWeek(1);
+  if (!now && !next) return '';
+  const btn = (wk, label) => wk ? `<button class="mtg" data-mtg="${esc(wk.w)}"><span class="ml">${label} · ${esc(wk.dates)}</span>
+    <b>${esc(wk.theme)}</b><small>📖 ${esc(wk.reading)}${wk.vids?.length ? ' · 🎬 ' + wk.vids.length + ' workbook video' + (wk.vids.length > 1 ? 's' : '') : ''}${wk.pubs?.length ? ' · 🎧 ' + wk.pubs.length + ' references' : ''} · 🎵 ${(wk.songs || []).join(', ')}</small></button>` : '';
+  return `<div class="sec">Midweek meeting</div><div class="mtgs">${btn(now, 'This week')}${btn(next, 'Next week')}</div>`;
+}
 const chosen = () => bundle.all.filter(i => bundle.on.has(i.k + i.id));
 function toggle(key){ bundle.on.has(key) ? bundle.on.delete(key) : bundle.on.add(key); render(); }
 
@@ -327,7 +418,8 @@ function itemHTML(it){
   const isV = it.k === 'v', mw = it.c === MW;
   const link = isV ? `https://www.jw.org/finder?wtlocale=E&lank=${encodeURIComponent(it.id)}` : it.u;
   const where = isV ? (CHANNELS[it.c] || 'Video') : it.cn;
-  const info = isV ? `🎬 Video · ${mins(it.d)} · ${esc(where)}` : `🎧 Listen (narrated article) · ${esc(where)}`;
+  const info = isV ? `🎬 Video · ${mins(it.d)} · ${esc(where)}`
+    : it.c === 'MTG' ? `🎧 Listen · ${it.d ? mins(it.d) + ' · ' : ''}${esc(where)} · from the workbook` : `🎧 Listen (narrated article) · ${esc(where)}`;
   const g = mw ? 'g2' : isV ? 'g0' : 'g1';
   return `<div class="item ${on ? '' : 'off'}">
     <div class="th ${g}">${isV ? '🎬' : '🎧'}</div>
@@ -397,6 +489,7 @@ function render(){
       ${loading ? `<div class="status"><span id="progT"></span><div class="bar"><i id="prog"></i></div></div>` : ''}
       <div class="searchrow"><input id="q" placeholder="Topic or verse… e.g. courage, Josh 1:9" enterkeyhint="search" autocomplete="off"><button id="go">Mine</button></div>
       <div class="chips">${[['all','All'],['v','🎬 Videos'],['a','🎧 Narrated articles']].map(([k, l]) => `<button class="chip ${kindFilter === k ? 'on' : ''}" data-kind="${k}">${l}</button>`).join('')}</div>
+      ${meetingHTML()}
       <div class="sec">Starter packs</div>
       <div class="packs">${PACKS.map((p, i) => `<button class="pack g${i % 8}" data-pack="${i}">${esc(p.n)}<small>${counts ? counts[i] + ' finds' : '…'}</small></button>`).join('')}</div>
       ${saved.length ? `<div class="sec">Your bundles</div>${saved.map((b, i) => `<button class="saved" data-saved="${i}"><div><b>${esc(b.theme)}</b><small>${b.items.length} gems · ${new Date(b.at).toLocaleDateString()}</small></div><span>›</span></button>`).join('')}` : ''}
@@ -412,6 +505,7 @@ function render(){
     app.innerHTML = `
       <div class="top"><img src="logo-cart-160.png" alt=""><h1>${esc(bundle.theme)}</h1><button class="back" id="back">‹ Back</button></div>
       <div class="hdr g0"><b>💎 ${esc(bundle.theme)}</b><small>${list.length} gems${secs ? ' · about ' + mins(secs) + ' of video' : ''} · ${vids.length} videos, ${arts} narrated articles</small></div>
+      ${bundle.meeting ? `<div class="mnote">Midweek meeting, ${esc(bundle.meeting.dates)} · <a href="https://wol.jw.org/en/wol/d/r1/lp-e/${esc(bundle.meeting.doc)}" target="_blank" rel="noopener">Open the workbook week on wol.jw.org</a>${bundle.waiting?.length ? `<br>⏳ Not on jw.org yet: ${bundle.waiting.map(esc).join(' · ')}. Open this week again later and ${bundle.waiting.length > 1 ? 'they come' : 'it comes'} in.` : ''}</div>` : ''}
       <div class="verse"><label>Theme verse for the opening screen (optional)</label><input id="verse" value="${esc(bundle.verse)}" placeholder="e.g. “Be courageous and strong.” Joshua 1:9"></div>
       ${bundle.all.length ? shown.map(itemHTML).join('') : `<div class="empty">No gems found for “${esc(bundle.theme)}”.<br>Try another word, or a verse like Ps 23.</div>`}
       ${extra.length ? `<button class="more" id="more">${showMore ? 'Hide' : 'Show'} more finds (${extra.length})</button>${showMore ? extra.map(itemHTML).join('') : ''}` : ''}`;
@@ -421,6 +515,7 @@ function render(){
 document.addEventListener('click', e => {
   const t = e.target.closest('button'); if (!t) return;
   if (t.dataset.pack != null) return openPack(PACKS[+t.dataset.pack]);
+  if (t.dataset.mtg) return openMeeting(MEETINGS.find(w => w.w === t.dataset.mtg));
   if (t.dataset.kind){ kindFilter = t.dataset.kind; return render(); }
   if (t.dataset.tog){ if ($('#verse')) bundle.verse = $('#verse').value; return toggle(t.dataset.tog); }
   if (t.dataset.saved != null){

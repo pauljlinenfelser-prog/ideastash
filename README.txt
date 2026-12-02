@@ -262,6 +262,7 @@ BETA (test copy): https://pauljlinenfelser-prog.github.io/ideastash/beta/
 GEM MINER (companion app, its own link: https://pauljlinenfelser-prog.github.io/ideastash/gemminer/)
   Gathers jw.org videos and narrated articles on one topic into a bundle, and sends it to GemStash
   for a focused meditation. Lives in the gemminer folder. Icon: Mike's gem cart.
+  GemStash Beta 115: a focus from Gem Miner's midweek meeting plays its 🎧 references ("From the meeting workbook") in jw.org's own narration.
   Gem Miner Beta 1: starter packs (Courage, Prayer, Family, Anxiety & peace, Faith in hard times,
       Kindness, Hope, Love for Jehovah), topic or verse search (e.g. anxiety, Josh 1:9), the bundle
       (a featured Morning Worship first, ✓ to keep, ＋ to add more finds, a theme verse), Your bundles,
@@ -274,6 +275,12 @@ GEM MINER (companion app, its own link: https://pauljlinenfelser-prog.github.io/
       friend" on the send screen shares a bundle's link. The send screen no longer says GemStash's Focus is coming.
   Gem Miner Beta 4: the opening screen plays the video's own sound (with the same smooth dissolve); 🔊 button to turn it off.
   Gem Miner Beta 5: share messages also link to GemStash's Getting started video (the page picks the Edge or Chrome version).
+  Gem Miner Beta 6: "Midweek meeting" on the home screen: This week and Next week. Each gathers the videos the workbook
+      itself points to, gems on the Treasures verses and the week's Bible chapters, the three songs and gems on the theme;
+      the opening screen names the week's Bible reading (so GemStash's theme chapter is the reading). Link to the week on wol. A workbook
+      video that isn't on jw.org yet is listed as "Not on jw.org yet" and comes in when the week is opened again after it's out. Also the publications the week refers to (Watchtower articles,
+      Pure Worship and Bible Study chapters, the lmd and th lessons…) as 🎧 gems in jw.org's own narration, always in the cart;
+      related gems now also follow the lessons' subjects.
 
 VERSIONS
   v1  Today feed, stashes, Add (books, jw.org links, paste, write), backup
