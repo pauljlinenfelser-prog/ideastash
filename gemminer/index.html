@@ -55,6 +55,8 @@ input:focus{border-color:var(--mine)}
 .dock{position:fixed;left:0;right:0;bottom:0;padding:12px 16px calc(var(--safe-b) + 14px);background:linear-gradient(transparent,var(--bg) 30%)}
 .dock button{display:block;width:100%;max-width:528px;margin:0 auto;border-radius:16px;padding:15px;font-weight:800;font-size:16px;background:var(--mine);color:#00262e}
 .dock button:disabled{opacity:.4}
+.srow{display:flex;gap:8px;align-items:stretch;margin-bottom:8px}.srow .saved{margin-bottom:0;flex:1;min-width:0}
+.sdel{background:var(--panel);border-radius:14px;padding:0 14px;font-size:18px}
 .saved{display:flex;gap:10px;align-items:center;background:var(--panel);border-radius:14px;padding:11px 12px;margin-bottom:8px;width:100%;text-align:left}
 .saved b{display:block;font-size:15px}.saved small{color:var(--muted);font-size:12px}.saved span{margin-left:auto;color:var(--muted);font-size:20px}
 .sheet{position:fixed;inset:0;background:rgba(5,4,10,.75);display:flex;align-items:flex-end;justify-content:center;z-index:20}
@@ -105,7 +107,7 @@ input:focus{border-color:var(--mine)}
    Gathers one topic from jw.org into a bundle, then hands it to GemStash in a link (#focus=...).
    Terms: only jw.org's own lists of videos (the same open video catalogue GemStash uses) and GemStash's lists of
    narrated articles. It keeps titles, IDs and links only: no article text and no pictures from the website. */
-const BETA_NO = 6;
+const BETA_NO = 7;
 const GEMSTASH = '../beta/';                  // the Focus control is built in the GemStash beta first
 const JW_API = 'https://b.jw-cdn.org/apis/mediator/v1/';
 const LS = 'gemminer:';                       // GemStash lives on the same site, so keep our own names
@@ -492,7 +494,7 @@ function render(){
       ${meetingHTML()}
       <div class="sec">Starter packs</div>
       <div class="packs">${PACKS.map((p, i) => `<button class="pack g${i % 8}" data-pack="${i}">${esc(p.n)}<small>${counts ? counts[i] + ' finds' : '…'}</small></button>`).join('')}</div>
-      ${saved.length ? `<div class="sec">Your bundles</div>${saved.map((b, i) => `<button class="saved" data-saved="${i}"><div><b>${esc(b.theme)}</b><small>${b.items.length} gems · ${new Date(b.at).toLocaleDateString()}</small></div><span>›</span></button>`).join('')}` : ''}
+      ${saved.length ? `<div class="sec">Your bundles</div>${saved.map((b, i) => `<div class="srow"><button class="saved" data-saved="${i}"><div><b>${esc(b.theme)}</b><small>${b.items.length} gems · ${new Date(b.at).toLocaleDateString()}</small></div><span>›</span></button><button class="sdel" data-del="${i}" aria-label="Delete ${esc(b.theme)}">🗑️</button></div>`).join('')}` : ''}
       <div class="foot">Gem Miner looks through jw.org's own video lists and the narrated articles GemStash knows.<br>It keeps titles and links only.<br><button id="refresh" style="text-decoration:underline;color:var(--muted)">Read jw.org's lists again</button></div>`;
     updateProgress();
   } else {
@@ -518,6 +520,13 @@ document.addEventListener('click', e => {
   if (t.dataset.mtg) return openMeeting(MEETINGS.find(w => w.w === t.dataset.mtg));
   if (t.dataset.kind){ kindFilter = t.dataset.kind; return render(); }
   if (t.dataset.tog){ if ($('#verse')) bundle.verse = $('#verse').value; return toggle(t.dataset.tog); }
+  if (t.dataset.del != null){                    // beta 7 (Mike): delete a bundle
+    const all = load('bundles', []), b = all[+t.dataset.del];
+    if (b && confirm(`Delete “${b.theme}” from your bundles?
+
+A list you already sent stays in GemStash’s Gem Miner cart.`)){ all.splice(+t.dataset.del, 1); save('bundles', all); render(); }
+    return;
+  }
   if (t.dataset.saved != null){
     const b = load('bundles', [])[+t.dataset.saved];
     bundle = {theme:b.theme, verse:b.verse, all:b.items, on:new Set(b.items.map(i => i.k + i.id)), made:b.at};

@@ -262,6 +262,7 @@ BETA (test copy): https://pauljlinenfelser-prog.github.io/ideastash/beta/
 GEM MINER (companion app, its own link: https://pauljlinenfelser-prog.github.io/ideastash/gemminer/)
   Gathers jw.org videos and narrated articles on one topic into a bundle, and sends it to GemStash
   for a focused meditation. Lives in the gemminer folder. Icon: Mike's gem cart.
+  Gem Miner Beta 7: 🗑️ next to each of Your bundles deletes it (asks first; a list already sent stays in GemStash's cart).
   GemStash Beta 116: new how-to video 14, Midweek meeting (Gem Miner gathers the week's meeting; GemStash plays its references).
   GemStash Beta 115: a focus from Gem Miner's midweek meeting plays its 🎧 references ("From the meeting workbook") in jw.org's own narration.
   Gem Miner Beta 1: starter packs (Courage, Prayer, Family, Anxiety & peace, Faith in hard times,
