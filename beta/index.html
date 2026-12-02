@@ -496,9 +496,10 @@ function load(){
   try { const s = localStorage.getItem(KEY); if (s) return Object.assign(blank(), JSON.parse(s)); } catch(e){}
   return blank();   // (v21) no starter guide cards
 }
-const BETA_NO = 115;
+const BETA_NO = 116;
 // beta 17 (Mike): what each beta added, newest first. app = the app version it moved to ('' = still only in the beta)
 const BETA_NEWS = [
+  [116, 'New how-to video: Midweek meeting (Settings → About → How-to videos). It shows Gem Miner gathering the week’s meeting and GemStash playing its references.', ''],
   [115, 'Gem Miner can now gather a focus for the midweek meeting. Its 🎧 references (a Watchtower article, a Pure Worship chapter, the lessons, the Bible Study chapter…) play here in jw.org’s own narration, marked “From the meeting workbook”.', ''],
   [114, 'GemStash opens straight into the miner video, with its sound: no more “Tap to begin” screen first. If the phone holds the sound back (often an iPhone, or when GemStash isn’t installed on the home screen), the video waits with “Tap to open”. Skip is in the bottom corner, and tapping the screen skips too. It plays once each time you open GemStash. Settings → Opening video turns it off.', ''],
   [113, 'Your treasures are safer: if Hearted and Gems ever come up empty on a device (its saved copy was lost), GemStash fetches them back from your other devices and never passes on a removal. Until the first sync each time you open it, empty Hearted/Gems say Loading…. Also fixed: the same listening spots went back and forth on every sync.', ''],
@@ -676,7 +677,8 @@ const HOWTO = [['GemStash-0-Getting-started.mp4', '📲', 'Getting started (Micr
   ['GemStash-7-Settings-and-help-v2.mp4', '⚙️', 'Settings and help', '0:50'], ['GemStash-8-Gem-Miner.mp4', '⛏️', 'Gem Miner: gather a topic', '0:53'],
   ['GemStash-9-Using-a-Focus.mp4', '🔎', 'Using a Focus', '0:49'], ['GemStash-10-Gem-Miner-cart.mp4', '🛒', 'The Gem Miner cart: your saved lists', '0:35'],
   ['GemStash-11-Bible-reading.mp4', '📖', 'Bible reading', '0:59'], ['GemStash-12-Auto.mp4', '🛞', 'Auto: hands-free', '0:42'],
-  ['GemStash-13-Share-a-Gem-Miner-list.mp4', '📤', 'Share a Gem Miner list', '0:35']];   // beta 112
+  ['GemStash-13-Share-a-Gem-Miner-list.mp4', '📤', 'Share a Gem Miner list', '0:35'],   // beta 112
+  ['GemStash-14-Midweek-meeting.mp4', '🗓️', 'Midweek meeting: get ready with Gem Miner', '1:00']];   // beta 116
 const howtoUrl = f => APP_URL + 'video/howto/' + f;
 function howtoHTML(){
   return `<div class="howto">${HOWTO.map(([f, e, t, d], n) => `<button class="shelfitem" onclick="playHowto(${n})"><span class="e">${e}</span>
